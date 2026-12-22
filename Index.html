@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Russisch">
+<meta name="theme-color" content="#1b2a49">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Russisch in 30 Tagen</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, Helvetica, sans-serif; background: #1b2a49; color: #fff; min-height: 100vh; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+  #app { max-width: 480px; margin: 0 auto; padding: 20px 0; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { opacity: .7; font-size: 14px; margin-bottom: 20px; }
+  .bar { background: #31456e; border-radius: 8px; height: 10px; overflow: hidden; margin-bottom: 20px; }
+  .bar div { background: #4ade80; height: 100%; width: 0; transition: width .3s; }
+  .card { background: #fff; color: #1b2a49; border-radius: 18px; padding: 32px 20px; text-align: center; min-height: 220px; display: flex; flex-direction: column; justify-content: center; }
+  .ru { font-size: 30px; font-weight: 700; }
+  .de { font-size: 22px; }
+  .hint { opacity: .5; font-size: 14px; margin-top: 12px; }
+  .row { display: flex; gap: 10px; margin-top: 16px; }
+  button { flex: 1; border: 0; border-radius: 14px; padding: 18px 8px; font-size: 17px; font-weight: 600; color: #fff; background: #3b5998; }
+  button.good { background: #16a34a; }
+  button.bad { background: #dc2626; }
+  button.speak { background: #f59e0b; color: #1b2a49; }
+  .stat { text-align: center; opacity: .8; margin-top: 18px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>Russisch in 30 Tagen</h1>
+  <div class="sub" id="day"></div>
+  <div class="bar"><div id="progress"></div></div>
+  <div class="card" id="card"></div>
+  <div class="row" id="buttons"></div>
+  <div class="stat" id="stat"></div>
+</div>
+
+<script>
+const CARDS = [
+  { day: 1, ru: 'Здравствуйте', de: 'Guten Tag (höflich)' },
+  { day: 1, ru: 'Привет', de: 'Hallo (locker)' },
+  { day: 1, ru: 'Доброе утро', de: 'Guten Morgen' },
+  { day: 1, ru: 'Добрый вечер', de: 'Guten Abend' },
+  { day: 1, ru: 'До свидания', de: 'Auf Wiedersehen' },
+  { day: 1, ru: 'Пока', de: 'Tschüss' },
+  { day: 1, ru: 'Спокойной ночи', de: 'Gute Nacht' },
+  { day: 1, ru: 'Как дела?', de: 'Wie geht es dir?' },
+  { day: 1, ru: 'Хорошо, спасибо', de: 'Gut, danke' },
+  { day: 1, ru: 'А у вас?', de: 'Und bei Ihnen?' },
+  { day: 2, ru: 'Спасибо', de: 'Danke' },
+  { day: 2, ru: 'Большое спасибо', de: 'Vielen Dank' },
+  { day: 2, ru: 'Пожалуйста', de: 'Bitte' },
+  { day: 2, ru: 'Извините', de: 'Entschuldigung' },
+  { day: 2, ru: 'Простите', de: 'Verzeihung' },
+  { day: 2, ru: 'Да', de: 'Ja' },
+  { day: 2, ru: 'Нет', de: 'Nein' },
+  { day: 2, ru: 'Можно?', de: 'Darf ich? / Ist das erlaubt?' },
+  { day: 2, ru: 'Ничего страшного', de: 'Kein Problem' },
+  { day: 2, ru: 'Очень приятно', de: 'Sehr erfreut' },
+  { day: 3, ru: 'Меня зовут Майк', de: 'Ich heiße Mike' },
+  { day: 3, ru: 'Как вас зовут?', de: 'Wie heißen Sie?' },
+  { day: 3, ru: 'Я из Германии', de: 'Ich komme aus Deutschland' },
+  { day: 3, ru: 'Я турист', de: 'Ich bin Tourist' },
+  { day: 3, ru: 'Я говорю немного по-русски', de: 'Ich spreche ein bisschen Russisch' },
+  { day: 3, ru: 'Я не понимаю', de: 'Ich verstehe nicht' },
+  { day: 3, ru: 'Повторите, пожалуйста', de: 'Wiederholen Sie bitte' },
+  { day: 3, ru: 'Говорите медленнее', de: 'Sprechen Sie langsamer' },
+  { day: 3, ru: 'Вы говорите по-английски?', de: 'Sprechen Sie Englisch?' },
+  { day: 3, ru: 'Что это значит?', de: 'Was bedeutet das?' },
+  { day: 4, ru: 'один, два, три', de: 'eins, zwei, drei' },
+  { day: 4, ru: 'четыре, пять, шесть', de: 'vier, fünf, sechs' },
+  { day: 4, ru: 'семь, восемь', de: 'sieben, acht' },
+  { day: 4, ru: 'девять, десять', de: 'neun, zehn' },
+  { day: 4, ru: 'двадцать', de: 'zwanzig' },
+  { day: 4, ru: 'пятьдесят', de: 'fünfzig' },
+  { day: 4, ru: 'сто', de: 'hundert' },
+  { day: 4, ru: 'тысяча', de: 'tausend' },
+  { day: 4, ru: 'Сколько стоит?', de: 'Was kostet das?' },
+  { day: 4, ru: 'Это очень дорого', de: 'Das ist sehr teuer' },
+  { day: 5, ru: 'Столик на двоих, пожалуйста', de: 'Einen Tisch für zwei, bitte' },
+  { day: 5, ru: 'Меню, пожалуйста', de: 'Die Speisekarte, bitte' },
+  { day: 5, ru: 'Я хочу заказать', de: 'Ich möchte bestellen' },
+  { day: 5, ru: 'Мне, пожалуйста, суп', de: 'Für mich bitte eine Suppe' },
+  { day: 5, ru: 'Воду без газа', de: 'Wasser ohne Kohlensäure' },
+  { day: 5, ru: 'Чай с лимоном', de: 'Tee mit Zitrone' },
+  { day: 5, ru: 'Это очень вкусно', de: 'Das schmeckt sehr gut' },
+  { day: 5, ru: 'Счёт, пожалуйста', de: 'Die Rechnung, bitte' },
+  { day: 5, ru: 'Можно оплатить картой?', de: 'Kann ich mit Karte zahlen?' },
+  { day: 5, ru: 'Я вегетарианец', de: 'Ich bin Vegetarier' },
+  { day: 6, ru: 'Где находится метро?', de: 'Wo ist die Metro?' },
+  { day: 6, ru: 'Как пройти к Красной площади?', de: 'Wie komme ich zum Roten Platz?' },
+  { day: 6, ru: 'Налево', de: 'Links' },
+  { day: 6, ru: 'Направо', de: 'Rechts' },
+  { day: 6, ru: 'Прямо', de: 'Geradeaus' },
+  { day: 6, ru: 'Далеко?', de: 'Ist es weit?' },
+  { day: 6, ru: 'Мне нужно такси', de: 'Ich brauche ein Taxi' },
+  { day: 6, ru: 'Отвезите меня в отель', de: 'Fahren Sie mich zum Hotel' },
+  { day: 6, ru: 'Остановите здесь, пожалуйста', de: 'Halten Sie hier bitte an' },
+  { day: 6, ru: 'Сколько это займёт?', de: 'Wie lange dauert das?' },
+  { day: 7, ru: 'У меня есть бронь', de: 'Ich habe eine Reservierung' },
+  { day: 7, ru: 'Мне нужен номер на три ночи', de: 'Ich brauche ein Zimmer für drei Nächte' },
+  { day: 7, ru: 'Во сколько завтрак?', de: 'Wann ist das Frühstück?' },
+  { day: 7, ru: 'Какой пароль от Вайфая?', de: 'Wie lautet das WLAN-Passwort?' },
+  { day: 7, ru: 'Ключ, пожалуйста', de: 'Den Schlüssel, bitte' },
+  { day: 7, ru: 'В номере нет горячей воды', de: 'Im Zimmer gibt es kein heißes Wasser' },
+  { day: 7, ru: 'Можно поздний выезд?', de: 'Ist später Check-out möglich?' },
+  { day: 7, ru: 'Вызовите такси, пожалуйста', de: 'Rufen Sie bitte ein Taxi' },
+  { day: 7, ru: 'Паспорт', de: 'Reisepass' },
+  { day: 7, ru: 'Багаж', de: 'Gepäck' },
+  { day: 8, ru: 'Где здесь магазин?', de: 'Wo ist hier ein Geschäft?' },
+  { day: 8, ru: 'Я просто смотрю', de: 'Ich schaue nur' },
+  { day: 8, ru: 'Покажите, пожалуйста', de: 'Zeigen Sie es mir bitte' },
+  { day: 8, ru: 'У вас есть другой размер?', de: 'Haben Sie eine andere Größe?' },
+  { day: 8, ru: 'Я возьму это', de: 'Ich nehme das' },
+  { day: 8, ru: 'Дайте мне пакет, пожалуйста', de: 'Geben Sie mir bitte eine Tüte' },
+  { day: 8, ru: 'Хлеб', de: 'Brot' },
+  { day: 8, ru: 'Молоко', de: 'Milch' },
+  { day: 8, ru: 'Где банкомат?', de: 'Wo ist ein Geldautomat?' },
+  { day: 8, ru: 'Сдачи не надо', de: 'Stimmt so (kein Wechselgeld)' },
+  { day: 9, ru: 'Сколько сейчас времени?', de: 'Wie spät ist es?' },
+  { day: 9, ru: 'Сегодня', de: 'Heute' },
+  { day: 9, ru: 'Завтра', de: 'Morgen' },
+  { day: 9, ru: 'Вчера', de: 'Gestern' },
+  { day: 9, ru: 'Утром', de: 'Morgens' },
+  { day: 9, ru: 'Вечером', de: 'Abends' },
+  { day: 9, ru: 'В понедельник', de: 'Am Montag' },
+  { day: 9, ru: 'В субботу', de: 'Am Samstag' },
+  { day: 9, ru: 'Во сколько открывается?', de: 'Wann öffnet es?' },
+  { day: 9, ru: 'Во сколько закрывается?', de: 'Wann schließt es?' },
+  { day: 10, ru: 'Помогите!', de: 'Hilfe!' },
+  { day: 10, ru: 'Мне нужен врач', de: 'Ich brauche einen Arzt' },
+  { day: 10, ru: 'Вызовите скорую', de: 'Rufen Sie einen Krankenwagen' },
+  { day: 10, ru: 'Где аптека?', de: 'Wo ist eine Apotheke?' },
+  { day: 10, ru: 'У меня болит голова', de: 'Ich habe Kopfschmerzen' },
+  { day: 10, ru: 'Я потерял телефон', de: 'Ich habe mein Handy verloren' },
+  { day: 10, ru: 'Позвоните в полицию', de: 'Rufen Sie die Polizei' },
+  { day: 10, ru: 'Где посольство Германии?', de: 'Wo ist die deutsche Botschaft?' },
+  { day: 10, ru: 'Мне плохо', de: 'Mir ist schlecht' },
+  { day: 10, ru: 'Это срочно', de: 'Es ist dringend' },  { day: 11, ru: 'Одну карту, пожалуйста', de: 'Eine Fahrkarte, bitte' },
+  { day: 11, ru: 'Какая следующая станция?', de: 'Welche Station kommt als Nächstes?' },
+  { day: 11, ru: 'Эта станция конечная?', de: 'Ist das die Endstation?' },
+  { day: 11, ru: 'Мне нужна пересадка', de: 'Ich muss umsteigen' },
+  { day: 11, ru: 'Выход в город', de: 'Ausgang zur Stadt' },
+  { day: 11, ru: 'Осторожно, двери закрываются', de: 'Vorsicht, die Türen schließen' },
+  { day: 11, ru: 'Где вокзал?', de: 'Wo ist der Bahnhof?' },
+  { day: 11, ru: 'Когда отправляется поезд?', de: 'Wann fährt der Zug ab?' },
+  { day: 11, ru: 'С какой платформы?', de: 'Von welchem Gleis?' },
+  { day: 11, ru: 'Билет в один конец', de: 'Einfache Fahrt' },
+  { day: 12, ru: 'Что вы посоветуете?', de: 'Was empfehlen Sie?' },
+  { day: 12, ru: 'Борщ и пельмени', de: 'Borschtsch und Pelmeni' },
+  { day: 12, ru: 'Курица', de: 'Hähnchen' },
+  { day: 12, ru: 'Рыба', de: 'Fisch' },
+  { day: 12, ru: 'Мясо', de: 'Fleisch' },
+  { day: 12, ru: 'Салат', de: 'Salat' },
+  { day: 12, ru: 'Пиво', de: 'Bier' },
+  { day: 12, ru: 'Красное вино', de: 'Rotwein' },
+  { day: 12, ru: 'Кофе с молоком', de: 'Kaffee mit Milch' },
+  { day: 12, ru: 'У меня аллергия на орехи', de: 'Ich habe eine Nussallergie' },
+  { day: 13, ru: 'Это моя жена', de: 'Das ist meine Frau' },
+  { day: 13, ru: 'Это мой друг', de: 'Das ist mein Freund' },
+  { day: 13, ru: 'У меня есть дети', de: 'Ich habe Kinder' },
+  { day: 13, ru: 'Сколько вам лет?', de: 'Wie alt sind Sie?' },
+  { day: 13, ru: 'Мне сорок восемь лет', de: 'Ich bin 48 Jahre alt' },
+  { day: 13, ru: 'Вы женаты?', de: 'Sind Sie verheiratet?' },
+  { day: 13, ru: 'Где вы живёте?', de: 'Wo wohnen Sie?' },
+  { day: 13, ru: 'Кем вы работаете?', de: 'Als was arbeiten Sie?' },
+  { day: 13, ru: 'Я работаю в офисе', de: 'Ich arbeite im Büro' },
+  { day: 13, ru: 'Рад с вами познакомиться', de: 'Freut mich, Sie kennenzulernen' },
+  { day: 14, ru: 'Что здесь можно посмотреть?', de: 'Was kann man hier ansehen?' },
+  { day: 14, ru: 'Красная площадь', de: 'Roter Platz' },
+  { day: 14, ru: 'Кремль', de: 'Kreml' },
+  { day: 14, ru: 'Музей', de: 'Museum' },
+  { day: 14, ru: 'Театр', de: 'Theater' },
+  { day: 14, ru: 'Сколько стоит билет?', de: 'Was kostet die Eintrittskarte?' },
+  { day: 14, ru: 'Можно фотографировать?', de: 'Darf man fotografieren?' },
+  { day: 14, ru: 'Сфотографируйте нас, пожалуйста', de: 'Machen Sie bitte ein Foto von uns' },
+  { day: 14, ru: 'Очень красиво', de: 'Sehr schön' },
+  { day: 14, ru: 'Мне здесь нравится', de: 'Mir gefällt es hier' },
+  { day: 15, ru: 'Какая сегодня погода?', de: 'Wie ist das Wetter heute?' },
+  { day: 15, ru: 'Сегодня холодно', de: 'Heute ist es kalt' },
+  { day: 15, ru: 'Идёт снег', de: 'Es schneit' },
+  { day: 15, ru: 'Идёт дождь', de: 'Es regnet' },
+  { day: 15, ru: 'Вы бывали в Германии?', de: 'Waren Sie schon mal in Deutschland?' },
+  { day: 15, ru: 'Я в Москве первый раз', de: 'Ich bin zum ersten Mal in Moskau' },
+  { day: 15, ru: 'Мне очень нравится ваш город', de: 'Mir gefällt Ihre Stadt sehr' },
+  { day: 15, ru: 'Давайте выпьем чаю', de: 'Lass uns einen Tee trinken' },
+  { day: 15, ru: 'За ваше здоровье!', de: 'Auf Ihre Gesundheit!' },
+  { day: 15, ru: 'Приятного аппетита', de: 'Guten Appetit' },
+  { day: 16, ru: 'Я хочу', de: 'Ich möchte' },
+  { day: 16, ru: 'Я могу', de: 'Ich kann' },
+  { day: 16, ru: 'Мне нужно', de: 'Ich brauche / Ich muss' },
+  { day: 16, ru: 'Я знаю', de: 'Ich weiß' },
+  { day: 16, ru: 'Я не знаю', de: 'Ich weiß nicht' },
+  { day: 16, ru: 'Я понимаю', de: 'Ich verstehe' },
+  { day: 16, ru: 'Я люблю', de: 'Ich mag / Ich liebe' },
+  { day: 16, ru: 'Я иду', de: 'Ich gehe' },
+  { day: 16, ru: 'Я ищу', de: 'Ich suche' },
+  { day: 16, ru: 'Я жду', de: 'Ich warte' },
+  { day: 17, ru: 'Кто это?', de: 'Wer ist das?' },
+  { day: 17, ru: 'Что это?', de: 'Was ist das?' },
+  { day: 17, ru: 'Где это?', de: 'Wo ist das?' },
+  { day: 17, ru: 'Когда?', de: 'Wann?' },
+  { day: 17, ru: 'Почему?', de: 'Warum?' },
+  { day: 17, ru: 'Как?', de: 'Wie?' },
+  { day: 17, ru: 'Сколько?', de: 'Wie viel?' },
+  { day: 17, ru: 'Куда вы идёте?', de: 'Wohin gehen Sie?' },
+  { day: 17, ru: 'Откуда вы?', de: 'Woher sind Sie?' },
+  { day: 17, ru: 'Какой?', de: 'Welcher?' },
+  { day: 18, ru: 'Наличные', de: 'Bargeld' },
+  { day: 18, ru: 'Карта', de: 'Karte' },
+  { day: 18, ru: 'Где можно обменять деньги?', de: 'Wo kann man Geld wechseln?' },
+  { day: 18, ru: 'Какой курс?', de: 'Wie ist der Kurs?' },
+  { day: 18, ru: 'Это слишком дорого', de: 'Das ist zu teuer' },
+  { day: 18, ru: 'Есть скидка?', de: 'Gibt es einen Rabatt?' },
+  { day: 18, ru: 'Дайте чек, пожалуйста', de: 'Geben Sie mir bitte einen Beleg' },
+  { day: 18, ru: 'Можно мелкими?', de: 'Geht es in kleinen Scheinen?' },
+  { day: 18, ru: 'Рубль', de: 'Rubel' },
+  { day: 18, ru: 'Я заплатил', de: 'Ich habe bezahlt' },
+  { day: 19, ru: 'У меня проблема', de: 'Ich habe ein Problem' },
+  { day: 19, ru: 'Вы можете мне помочь?', de: 'Können Sie mir helfen?' },
+  { day: 19, ru: 'Я заблудился', de: 'Ich habe mich verlaufen' },
+  { day: 19, ru: 'Я опоздал', de: 'Ich habe mich verspätet' },
+  { day: 19, ru: 'Это не работает', de: 'Das funktioniert nicht' },
+  { day: 19, ru: 'Это ошибка', de: 'Das ist ein Fehler' },
+  { day: 19, ru: 'Я не заказывал это', de: 'Das habe ich nicht bestellt' },
+  { day: 19, ru: 'Позовите администратора', de: 'Holen Sie bitte den Manager' },
+  { day: 19, ru: 'Мой рейс отменили', de: 'Mein Flug wurde gestrichen' },
+  { day: 19, ru: 'Я потерял багаж', de: 'Ich habe mein Gepäck verloren' },
+  { day: 20, ru: 'Давайте поговорим по-русски', de: 'Lass uns Russisch sprechen' },
+  { day: 20, ru: 'Вы хорошо говорите', de: 'Sie sprechen gut' },
+  { day: 20, ru: 'Я учу русский язык', de: 'Ich lerne Russisch' },
+  { day: 20, ru: 'Как это по-русски?', de: 'Wie sagt man das auf Russisch?' },
+  { day: 20, ru: 'Как пишется это слово?', de: 'Wie schreibt man dieses Wort?' },
+  { day: 20, ru: 'Я забыл слово', de: 'Ich habe das Wort vergessen' },
+  { day: 20, ru: 'Подождите минуту', de: 'Warten Sie einen Moment' },
+  { day: 20, ru: 'Всё понятно', de: 'Alles klar' },
+  { day: 20, ru: 'Мне пора идти', de: 'Ich muss los' },
+  { day: 20, ru: 'Было приятно поговорить', de: 'Es war schön, mit Ihnen zu sprechen' },
+  { day: 21, ru: 'Здесь свободно?', de: 'Ist hier frei?' },
+  { day: 21, ru: 'Можно присесть?', de: 'Darf ich mich setzen?' },
+  { day: 21, ru: 'Мне то же самое', de: 'Dasselbe für mich' },
+  { day: 21, ru: 'Ещё один, пожалуйста', de: 'Noch einen, bitte' },
+  { day: 21, ru: 'Десерт', de: 'Nachtisch' },
+  { day: 21, ru: 'Это с собой', de: 'Zum Mitnehmen' },
+  { day: 21, ru: 'Где туалет?', de: 'Wo ist die Toilette?' },
+  { day: 21, ru: 'Можно воды?', de: 'Kann ich Wasser haben?' },
+  { day: 21, ru: 'Я угощаю', de: 'Ich lade Sie ein' },
+  { day: 21, ru: 'Давайте пополам', de: 'Wir teilen die Rechnung' },
+  { day: 22, ru: 'большой, маленький', de: 'groß, klein' },
+  { day: 22, ru: 'новый, старый', de: 'neu, alt' },
+  { day: 22, ru: 'хороший, плохой', de: 'gut, schlecht' },
+  { day: 22, ru: 'горячий, холодный', de: 'heiß, kalt' },
+  { day: 22, ru: 'быстро, медленно', de: 'schnell, langsam' },
+  { day: 22, ru: 'близко, далеко', de: 'nah, weit' },
+  { day: 22, ru: 'дорогой, дешёвый', de: 'teuer, billig' },
+  { day: 22, ru: 'красивый', de: 'schön' },
+  { day: 22, ru: 'интересный', de: 'interessant' },
+  { day: 22, ru: 'вкусный', de: 'lecker' },
+  { day: 23, ru: 'Что вы делаете сегодня вечером?', de: 'Was machen Sie heute Abend?' },
+  { day: 23, ru: 'Давайте встретимся', de: 'Lassen Sie uns treffen' },
+  { day: 23, ru: 'Где мы встретимся?', de: 'Wo treffen wir uns?' },
+  { day: 23, ru: 'В семь часов', de: 'Um sieben Uhr' },
+  { day: 23, ru: 'Я буду там', de: 'Ich werde da sein' },
+  { day: 23, ru: 'Я не смогу прийти', de: 'Ich kann leider nicht kommen' },
+  { day: 23, ru: 'Позвоните мне', de: 'Rufen Sie mich an' },
+  { day: 23, ru: 'Мой номер телефона', de: 'Meine Telefonnummer' },
+  { day: 23, ru: 'Напишите мне', de: 'Schreiben Sie mir' },
+  { day: 23, ru: 'До завтра', de: 'Bis morgen' },
+  { day: 24, ru: 'Алло', de: 'Hallo (am Telefon)' },
+  { day: 24, ru: 'Кто говорит?', de: 'Wer spricht da?' },
+  { day: 24, ru: 'Я вас не слышу', de: 'Ich höre Sie nicht' },
+  { day: 24, ru: 'Перезвоните мне', de: 'Rufen Sie mich zurück' },
+  { day: 24, ru: 'Где можно купить сим-карту?', de: 'Wo kann ich eine SIM-Karte kaufen?' },
+  { day: 24, ru: 'Мне нужен интернет', de: 'Ich brauche Internet' },
+  { day: 24, ru: 'Зарядка для телефона', de: 'Ladekabel fürs Handy' },
+  { day: 24, ru: 'Мой телефон разрядился', de: 'Mein Akku ist leer' },
+  { day: 24, ru: 'Где здесь Вайфай?', de: 'Wo gibt es hier WLAN?' },
+  { day: 24, ru: 'Отправьте мне сообщение', de: 'Schicken Sie mir eine Nachricht' },
+  { day: 25, ru: 'Куртка', de: 'Jacke' },
+  { day: 25, ru: 'Шапка и перчатки', de: 'Mütze und Handschuhe' },
+  { day: 25, ru: 'Обувь', de: 'Schuhe' },
+  { day: 25, ru: 'Мне холодно', de: 'Mir ist kalt' },
+  { day: 25, ru: 'Мне жарко', de: 'Mir ist heiß' },
+  { day: 25, ru: 'Какая температура?', de: 'Wie viel Grad sind es?' },
+  { day: 25, ru: 'Где можно примерить?', de: 'Wo kann ich anprobieren?' },
+  { day: 25, ru: 'Это мне велико', de: 'Das ist mir zu groß' },
+  { day: 25, ru: 'Это мне мало', de: 'Das ist mir zu klein' },
+  { day: 25, ru: 'Это мой размер', de: 'Das ist meine Größe' },
+  { day: 26, ru: 'Идите прямо до светофора', de: 'Gehen Sie geradeaus bis zur Ampel' },
+  { day: 26, ru: 'Поверните налево', de: 'Biegen Sie links ab' },
+  { day: 26, ru: 'Поверните направо', de: 'Biegen Sie rechts ab' },
+  { day: 26, ru: 'Перейдите дорогу', de: 'Überqueren Sie die Straße' },
+  { day: 26, ru: 'Рядом с банком', de: 'Neben der Bank' },
+  { day: 26, ru: 'Напротив вокзала', de: 'Gegenüber dem Bahnhof' },
+  { day: 26, ru: 'Это в центре', de: 'Das ist im Zentrum' },
+  { day: 26, ru: 'Пешком или на метро?', de: 'Zu Fuß oder mit der Metro?' },
+  { day: 26, ru: 'Покажите на карте', de: 'Zeigen Sie es auf der Karte' },
+  { day: 26, ru: 'Спасибо за помощь', de: 'Danke für die Hilfe' },
+  { day: 27, ru: 'Я думаю, что да', de: 'Ich denke, ja' },
+  { day: 27, ru: 'Я так не думаю', de: 'Das denke ich nicht' },
+  { day: 27, ru: 'Мне кажется', de: 'Mir scheint' },
+  { day: 27, ru: 'Я согласен', de: 'Ich bin einverstanden' },
+  { day: 27, ru: 'Я не согласен', de: 'Ich bin nicht einverstanden' },
+  { day: 27, ru: 'Это правда?', de: 'Stimmt das?' },
+  { day: 27, ru: 'Конечно', de: 'Natürlich' },
+  { day: 27, ru: 'Может быть', de: 'Vielleicht' },
+  { day: 27, ru: 'Мне всё равно', de: 'Das ist mir egal' },
+  { day: 27, ru: 'Это интересная идея', de: 'Das ist eine interessante Idee' },
+  { day: 28, ru: 'Я уезжаю завтра', de: 'Ich reise morgen ab' },
+  { day: 28, ru: 'Счёт за номер, пожалуйста', de: 'Die Zimmerrechnung, bitte' },
+  { day: 28, ru: 'Как доехать до аэропорта?', de: 'Wie komme ich zum Flughafen?' },
+  { day: 28, ru: 'Во сколько регистрация?', de: 'Wann ist der Check-in?' },
+  { day: 28, ru: 'Посадка на рейс', de: 'Einstieg zum Flug' },
+  { day: 28, ru: 'Где выход на посадку?', de: 'Wo ist das Gate?' },
+  { day: 28, ru: 'Таможня', de: 'Zoll' },
+  { day: 28, ru: 'Мне нужно взять багаж', de: 'Ich muss mein Gepäck holen' },
+  { day: 28, ru: 'Спасибо за всё', de: 'Danke für alles' },
+  { day: 28, ru: 'Счастливого пути', de: 'Gute Reise' },
+  { day: 29, ru: 'Минуточку', de: 'Einen Moment' },
+  { day: 29, ru: 'Подождите, пожалуйста', de: 'Warten Sie bitte' },
+  { day: 29, ru: 'Всё в порядке', de: 'Alles in Ordnung' },
+  { day: 29, ru: 'Не беспокойтесь', de: 'Machen Sie sich keine Sorgen' },
+  { day: 29, ru: 'Как хотите', de: 'Wie Sie möchten' },
+  { day: 29, ru: 'С удовольствием', de: 'Gern' },
+  { day: 29, ru: 'К сожалению', de: 'Leider' },
+  { day: 29, ru: 'Наверное', de: 'Wahrscheinlich' },
+  { day: 29, ru: 'Ещё раз, пожалуйста', de: 'Noch einmal, bitte' },
+  { day: 29, ru: 'Я вас понял', de: 'Ich habe Sie verstanden' },
+  { day: 30, ru: 'Всего доброго', de: 'Alles Gute' },
+  { day: 30, ru: 'Увидимся', de: 'Wir sehen uns' },
+  { day: 30, ru: 'Приезжайте к нам в гости', de: 'Besuchen Sie uns mal' },
+  { day: 30, ru: 'Я скоро вернусь', de: 'Ich komme bald zurück' },
+  { day: 30, ru: 'Москва мне очень понравилась', de: 'Moskau hat mir sehr gefallen' },
+  { day: 30, ru: 'Вы мне очень помогли', de: 'Sie haben mir sehr geholfen' },
+  { day: 30, ru: 'Передавайте привет', de: 'Grüßen Sie von mir' },
+  { day: 30, ru: 'Удачи вам', de: 'Viel Glück' },
+  { day: 30, ru: 'С Новым годом!', de: 'Frohes neues Jahr!' },
+  { day: 30, ru: 'Я справился!', de: 'Ich habe es geschafft!' }
+];
+
+const START_KEY = 'ru30_start';
+const STATE_KEY = 'ru30_state';
+
+if (!localStorage.getItem(START_KEY)) {
+  localStorage.setItem(START_KEY, new Date().toISOString().slice(0, 10));
+}
+
+function today() { return new Date().toISOString().slice(0, 10); }
+
+function dayNumber() {
+  const start = new Date(localStorage.getItem(START_KEY));
+  const now = new Date(today());
+  const diff = Math.round((now - start) / 86400000);
+  return Math.min(30, Math.max(1, diff + 1));
+}
+
+let state = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
+function save() { localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+
+const STEPS = [0, 1, 2, 4, 7, 14];
+
+function addDays(dateStr, n) {
+  const x = new Date(dateStr);
+  x.setDate(x.getDate() + n);
+  return x.toISOString().slice(0, 10);
+}
+
+function dueCards() {
+  const d = dayNumber();
+  const t = today();
+  return CARDS.filter(c => {
+    if (c.day > d) return false;
+    const s = state[c.ru];
+    if (!s) return true;
+    return s.next <= t;
+  });
+}
+
+function rate(card, knew) {
+  const s = state[card.ru] || { level: 0, next: today() };
+  if (knew) { s.level = Math.min(STEPS.length - 1, s.level + 1); }
+  else { s.level = 0; }
+  s.next = knew ? addDays(today(), STEPS[s.level]) : today();
+  state[card.ru] = s;
+  save();
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ru-RU';
+  u.rate = 0.85;
+  speechSynthesis.speak(u);
+}
+
+let queue = [];
+let current = null;
+let shown = false;
+let doneToday = 0;
+
+function next() {
+  if (queue.length === 0) queue = dueCards();
+  current = queue.shift() || null;
+  shown = false;
+  render();
+}
+
+function render() {
+  const d = dayNumber();
+  document.getElementById('day').textContent = 'Tag ' + d + ' von 30';
+  document.getElementById('progress').style.width = (d / 30 * 100) + '%';
+  const card = document.getElementById('card');
+  const btns = document.getElementById('buttons');
+  document.getElementById('stat').textContent = 'Heute geschafft: ' + doneToday + ' | Noch offen: ' + (queue.length + (current ? 1 : 0));
+  if (!current) {
+    card.innerHTML = '<div class="de">Fertig für heute! Morgen geht es weiter.</div>';
+    btns.innerHTML = '';
+    return;
+  }
+  if (!shown) {
+    card.innerHTML = '<div class="de">' + current.de + '</div><div class="hint">Sag es laut auf Russisch, dann tippe auf Anzeigen</div>';
+    btns.innerHTML = '<button onclick="reveal()">Anzeigen</button>';
+  } else {
+    card.innerHTML = '<div class="ru">' + current.ru + '</div><div class="hint">' + current.de + '</div>';
+    btns.innerHTML = '<button class="speak" onclick="speak(current.ru)">Anhören</button>' +
+      '<button class="bad" onclick="answer(false)">Nochmal</button>' +
+      '<button class="good" onclick="answer(true)">Gewusst</button>';
+  }
+}
+
+function reveal() { shown = true; speak(current.ru); render(); }
+
+function answer(knew) {
+  rate(current, knew);
+  if (!knew) queue.push(current);
+  else doneToday++;
+  next();
+}
+
+next();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
+</body>
+</html>
